@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#080b13" />
+  <title>Aether Tactica — 2×3 전술 카드 배틀</title>
+  <link rel="icon" type="image/jpeg" href="assets/thumb-1x1.jpg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 상단 HUD -->
+  <header class="topbar">
+    <div class="title-badge">
+      <img src="assets/thumb-1x1.jpg" alt="" class="app-logo-img" />
+      <span class="app-title">Aether Tactica</span>
+    </div>
+    <div class="topbar-actions">
+      <span id="gold-display" class="gold-pill">💰 10,000</span>
+      <span id="soul-display" class="gold-pill soul-pill">💎 2</span>
+      <button id="bgm-btn" class="icon-btn" onclick="toggleBgmBtn()" title="BGM">🎵</button>
+      <button id="sfx-btn" class="icon-btn" onclick="toggleSfxBtn()" title="효과음">🔊</button>
+      <button class="icon-btn" onclick="toggleTutorialModal()" title="게임 가이드">❓</button>
+    </div>
+  </header>
+
+  <!-- 로비 -->
+  <section id="setup-screen" class="setup-screen">
+    <div class="lobby-scroll">
+      <div class="hero-banner">
+        <img src="assets/cover-16x9.jpg" alt="Aether Tactica Key Art" />
+        <div class="hero-overlay">
+          <span class="hero-tag">LumiA. Worlds EDITION</span>
+          <h1>Aether Tactica</h1>
+          <p>2×3 전술 진형 · 속성 상성 · 소울 봉인 · 앨범 UR 소환</p>
+        </div>
+      </div>
+
+      <!-- 반복 미션 바 -->
+      <div id="mission-strip" class="mission-strip"></div>
+
+      <!-- 탭 1: 자유 배틀 -->
+      <div id="tab-battle" class="lobby-tab">
+        <div class="section-head">
+          <span>출전 덱 선택</span>
+          <button onclick="selectCustomDeck()" id="use-custom-btn">🛠 내 덱 선택</button>
+        </div>
+        <div id="player-deck-grid" class="deck-grid"></div>
+        <div class="battle-launch-bar">
+          <label class="ai-picker">
+            <span>상대</span>
+            <select id="ai-deck-select"></select>
+          </label>
+          <button class="primary launch-btn" onclick="startFreeBattle()">⚔ 대전 시작 (+1,500G)</button>
+        </div>
+      </div>
+
+      <!-- 탭 2: 스토리 모드 -->
+      <div id="tab-story" class="lobby-tab hidden">
+        <p class="lead">6개 챕터의 보스를 격파하고 골드·소울·마스터 장비를 파밍하세요.</p>
+        <div id="story-grid" class="section-grid"></div>
+      </div>
+
+      <!-- 탭 3: 카드팩 상점 -->
+      <div id="tab-shop" class="lobby-tab hidden">
+        <div class="exchange-box">
+          <div>
+            <strong>💎 소울 환전소 (1 소울 = 5,000 G)</strong>
+            <div class="sub-txt">레어 상자(1💎) · 슈퍼레어 상자(5💎)로 고등급 카드를 노리세요.</div>
+          </div>
+          <div class="exchange-btns">
+            <button onclick="exchangeCurrency('gold_to_soul')">5,000G → 1💎</button>
+            <button onclick="exchangeCurrency('soul_to_gold')">1💎 → 5,000G</button>
+          </div>
+        </div>
+        <div id="shop-grid" class="section-grid"></div>
+        <div id="pack-open-area" class="pack-open-area hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;">✨ 카드팩 개봉 (카드를 탭하여 공개!)</h3>
+            <button class="primary mini-btn" onclick="flipAllPackCards()">모두 공개</button>
+          </div>
+          <div id="pack-results" class="pack-results"></div>
+        </div>
+      </div>
+
+      <!-- 탭 4: 카드 앨범 -->
+      <div id="tab-album" class="lobby-tab hidden">
+        <div class="album-head">
+          <div>
+            <strong>🌟 울티메이트(UR) 소환</strong>
+            <div class="sub-txt">N · R · SR 카드를 앨범에 1장씩 모두 등록하면 랜덤 UR 1장 해금!</div>
+          </div>
+          <div class="album-actions">
+            <button onclick="registerAllToAlbum()">📥 일괄 등록</button>
+            <button onclick="disenchantAllDuplicates()">♻ 중복 분해</button>
+            <button id="summon-ur-btn" class="primary" onclick="summonUltimate()" disabled>🌟 UR 소환</button>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <select id="album-filter-rarity" onchange="renderAlbum()">
+            <option value="ALL">모든 등급</option>
+            <option value="N">노말 (N)</option>
+            <option value="R">레어 (R)</option>
+            <option value="SR">슈퍼레어 (SR)</option>
+            <option value="UR">울티메이트 (UR)</option>
+          </select>
+          <select id="album-filter-element" onchange="renderAlbum()">
+            <option value="ALL">모든 속성</option>
+            <option value="fire">🔥 불</option>
+            <option value="water">💧 물</option>
+            <option value="forest">🌿 숲</option>
+            <option value="light">✨ 빛</option>
+            <option value="dark">🌑 어둠</option>
+          </select>
+        </div>
+        <div id="album-progress" class="album-progress"></div>
+        <div id="album-grid" class="collection-grid"></div>
+      </div>
+
+      <!-- 탭 5: 장비 및 마스터 강화 -->
+      <div id="tab-equip" class="lobby-tab hidden">
+        <div class="album-progress" id="master-upgrade-panel"></div>
+        <div class="section-head"><span>보유 장비 (전투 승리 시 드랍)</span></div>
+        <div id="inventory-grid" class="collection-grid"></div>
+      </div>
+
+      <!-- 탭 6: 내 덱 편성 -->
+      <div id="tab-deckbuilder" class="lobby-tab hidden">
+        <div class="section-head">
+          <span>20장 커스텀 덱 (<span id="custom-deck-count">0</span>/20)</span>
+          <div style="display:flex;gap:6px;">
+            <button onclick="clearCustomDeck()">비우기</button>
+            <button class="primary" onclick="autoFillCustomDeck()">자동 채우기</button>
+          </div>
+        </div>
+        <div id="custom-deck-preview" class="custom-deck-preview"></div>
+        <div id="deckbuilder-grid" class="collection-grid"></div>
+      </div>
+    </div>
+
+    <!-- 하단 고정 네비게이션 바 -->
+    <nav class="bottom-nav">
+      <button class="tab-btn active" data-tab="battle" onclick="switchLobbyTab('battle')"><span>⚔</span><small>배틀</small></button>
+      <button class="tab-btn" data-tab="story" onclick="switchLobbyTab('story')"><span>📖</span><small>스토리</small></button>
+      <button class="tab-btn" data-tab="shop" onclick="switchLobbyTab('shop')"><span>🎁</span><small>상점</small></button>
+      <button class="tab-btn" data-tab="album" onclick="switchLobbyTab('album')"><span>📒</span><small>앨범</small></button>
+      <button class="tab-btn" data-tab="equip" onclick="switchLobbyTab('equip')"><span>🎒</span><small>장비</small></button>
+      <button class="tab-btn" data-tab="deckbuilder" onclick="switchLobbyTab('deckbuilder')"><span>🛠</span><small>덱</small></button>
+    </nav>
+  </section>
+
+  <!-- 메인 배틀 화면 -->
+  <main id="game-screen" class="game-layout hidden">
+    <div class="board-area">
+      <div class="player-bar compact">
+        <div class="player-stats">
+          <strong id="ai-name-label">🤖 AI</strong>
+          <span class="stat-pill hp">❤️ <span id="ai-hp">30/30</span></span>
+          <span class="stat-pill mana">💎 <span id="ai-mana">2/2</span></span>
+          <span class="stat-pill">🃏 <span id="ai-deck">16</span> · 패 <span id="ai-hand-count">4</span></span>
+        </div>
+        <div id="ai-traps" class="trap-slots"></div>
+      </div>
+
+      <div class="ticker-bar">
+        <span id="battle-ticker" class="ticker-text">전투 준비 완료!</span>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button class="mini-btn" onclick="toggleLogModal()">📜 로그</button>
+          <button class="mini-btn" onclick="backToSetup()">🚪 나가기</button>
+        </div>
+      </div>
+
+      <div class="battlefield">
+        <div id="ai-grid" class="grid-2x3"></div>
+        <div class="divider"><span id="turn-label">1턴 · 내 턴</span></div>
+        <div id="player-grid" class="grid-2x3"></div>
+      </div>
+
+      <div class="player-bar compact">
+        <div class="player-stats">
+          <span class="stat-pill hp">❤️ <span id="p-hp">30/30</span></span>
+          <span class="stat-pill mana">💎 <span id="p-mana">2/2</span></span>
+          <span class="stat-pill">🃏 <span id="p-deck">16</span> · 🪦 <span id="p-grave">0</span></span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <div id="p-traps" class="trap-slots"></div>
+          <button id="end-turn-btn" class="primary end-turn-btn" onclick="endPlayerTurn()">턴 종료 ▶</button>
+        </div>
+      </div>
+
+      <div id="inspector" class="mini-inspector">카드를 터치하면 능력치·효과가 표시됩니다.</div>
+
+      <div class="hand-area">
+        <div id="hand-cards" class="hand-cards"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 배틀 토스트 배너 -->
+  <div id="battle-toast" class="battle-toast hidden"></div>
+
+  <!-- 튜토리얼 / 가이드 모달 -->
+  <div id="tutorial-modal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleTutorialModal(false)">
+    <div class="modal tutorial-modal">
+      <h2 style="color:#fbbf24;">🃏 Aether Tactica 가이드</h2>
+      <div class="tut-list">
+        <div><strong>1. 2×3 전술 진영 &amp; 이동</strong><br/>앞열에 생물이 있으면 상대는 뒷열과 <b>마스터</b>를 직접 공격할 수 없습니다. 아군 생물을 클릭해 빈 칸 이동·자리 교체가 가능합니다(턴당 1회).</div>
+        <div><strong>2. 속성 상성 &amp; 소울 봉인</strong><br/><code>✨빛 &gt; 🌑어둠 &gt; 💧물 &gt; 🔥불 &gt; 🌿숲 &gt; ✨빛</code> 상성 우위 시 피해 +1! <b>마스터</b>로 적 생물 막타 시 50% 확률로 카드를 봉인·획득합니다.</div>
+        <div><strong>3. 마법 &amp; 함정 심리전</strong><br/>마법·함정 카드는 한 번 탭해 선택하고, 한 번 더 탭해 발동/세트합니다.</div>
+        <div><strong>4. 앨범 UR 소환 &amp; 장비 파밍</strong><br/>전투로 골드·소울·장비를 모아 팩을 열고, N·R·SR 카드를 앨범에 등록해 최강 <b>UR 카드</b>를 해금하세요!</div>
+      </div>
+      <button class="primary" style="width:100%;padding:10px;margin-top:12px;" onclick="toggleTutorialModal(false)">시작하기 ⚔</button>
+    </div>
+  </div>
+
+  <!-- 전투 기록 모달 -->
+  <div id="log-modal" class="modal-backdrop hidden" onclick="if(event.target===this) toggleLogModal()">
+    <div class="modal log-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;color:var(--accent);">📜 전투 기록</h3>
+        <button class="mini-btn" onclick="toggleLogModal()">닫기</button>
+      </div>
+      <div id="log-list" class="log-list"></div>
+    </div>
+  </div>
+
+  <!-- 승패 모달 -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2 id="result-title">승리!</h2>
+      <p id="result-desc" style="white-space:pre-line;"></p>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button class="primary" onclick="replayCurrentBattle()">다시 하기</button>
+        <button onclick="backToSetup()">로비로</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
